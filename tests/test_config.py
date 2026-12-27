@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -10,10 +11,12 @@ from ksp_planetary_generator.config import (
 from ksp_planetary_generator.export import export_mod
 from ksp_planetary_generator.generation import generate_system
 from ksp_planetary_generator.scale import (
+    LENGTH_TO_KSP,
     mass_real_to_ksp_kg,
     orbital_distance_real_to_ksp_m,
     radius_real_to_ksp_m,
 )
+from ksp_planetary_generator.transitions import transition_distances_for_radius
 
 
 def test_config_has_star_patch_and_planet_orbits():
@@ -37,6 +40,45 @@ def test_config_has_star_patch_and_planet_orbits():
         )
         assert f"maxZoom = {radius_ksp_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR:.12g}" in config
         assert "referenceBody = Sun" in config
+
+
+@pytest.mark.parametrize(
+    ("radius_ksp_m", "fade_start_ksp_m", "fade_end_ksp_m"),
+    [
+        (160_000, 15_000, 50_000),
+        (320_000, 30_000, 100_000),
+        (600_000, 56_250, 187_500),
+        (2_400_000, 225_000, 750_000),
+        (8_000_000, 750_000, 2_500_000),
+        (12_000_000, 1_125_000, 3_750_000),
+    ],
+)
+def test_generated_planet_explicitly_configures_radius_scaled_transitions(
+    radius_ksp_m: float, fade_start_ksp_m: float, fade_end_ksp_m: float
+):
+    system = generate_system(42, planet_count=1)
+    planet = replace(
+        system.planets[0],
+        radius_real_m=radius_ksp_m / LENGTH_TO_KSP,
+    )
+    system = replace(system, planets=(planet,))
+    config = render_kopernicus_config(system)
+    transitions = transition_distances_for_radius(radius_ksp_m)
+    planet_config = config.split(f"name = {planet.name}", 1)[1]
+    properties_config = planet_config.split("ScaledVersion", 1)[0]
+    scaled_version_config = planet_config.split("ScaledVersion", 1)[1].split("Orbit", 1)[0]
+    pqs_config = planet_config.split("PQS", 1)[1]
+
+    assert f"maxZoom = {radius_ksp_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR:.12g}" in properties_config
+    assert f"fadeStart = {fade_start_ksp_m:.12g}" in scaled_version_config
+    assert f"fadeEnd = {fade_end_ksp_m:.12g}" in scaled_version_config
+    assert f"fadeStart = {transitions.pqs_fade_start_ksp_m:.12g}" in pqs_config
+    assert f"fadeEnd = {transitions.pqs_fade_end_ksp_m:.12g}" in pqs_config
+    assert f"deactivateAltitude = {transitions.pqs_deactivate_altitude_ksp_m:.12g}" in pqs_config
+    assert "maxZoom" not in scaled_version_config
+    assert transitions.scaled_fade_end_ksp_m / transitions.scaled_fade_start_ksp_m == pytest.approx(
+        100_000 / 30_000
+    )
 
 
 def test_export_writes_installable_folder_and_seed_manifest(tmp_path: Path):

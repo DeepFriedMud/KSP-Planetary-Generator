@@ -25,6 +25,46 @@ Generated planets use `Duna` as a Kopernicus template for basic planetary visual
 Their Kopernicus `maxZoom` is set from their generated radius so Tracking Station and Map View
 zoom limits scale with body size rather than relying on template defaults.
 
+### Scaled-space and terrain transitions
+
+The generator now explicitly overrides Duna's inherited transition altitudes. The
+[Kittopia stock Duna dump](https://github.com/Kopernicus/kittopia-dumps/blob/67cabde0a62b442e2b37afb7090e21832b450b73/Configs/Duna.cfg)
+reports radius `320000 m`, `ScaledVersion.fadeStart = 30000 m`, and
+`ScaledVersion.fadeEnd = 100000 m`. Because those fixed distances cover a much smaller
+fraction of a larger generated world's radius, the scaled-space/PQS handoff can look wrong.
+Kopernicus 1.12.0-257's
+[ScaledVersion loader](https://github.com/Kopernicus/Kopernicus/blob/release-257/src/Kopernicus/Configuration/ScaledVersionLoader.cs)
+assigns these values to the scaled-space fader.
+Kopernicus's [template loader](https://github.com/Kopernicus/Kopernicus/blob/release-257/src/Kopernicus/Configuration/TemplateLoader.cs)
+clones Duna's scaled body and PQS; the previous generated config did not override the fade
+values. Duna's `type = Atmospheric`, `sphericalModel = False`, `deferMesh = False`,
+`invisible = False`, material, and other visual settings therefore remain inherited.
+
+For each body, the generator scales Duna's fade altitudes by
+`generated_radius_ksp_m / 320000`, where `generated_radius_ksp_m` is the exported KSP radius.
+This preserves the transition's fractional altitude above the surface and the ratio between
+its start and end. A fixed `x10` happens to match a planet with a KSP radius of `3200 km`;
+the proportional rule gives `x7.5` at `2400 km` and `x25` at `8000 km`, rather than applying
+the same multiplier to every generated body. For consistency, the related inherited
+PQS transition settings are scaled by the same factor: the Duna dump gives PQS
+`fadeStart = 50000 m`, `fadeEnd = 110000 m`, and `deactivateAltitude = 120000 m`;
+Kopernicus's [PQS loader](https://github.com/Kopernicus/Kopernicus/blob/release-257/src/Kopernicus/Configuration/PQSLoader.cs)
+notes that these fades should approximately line up with the ScaledVersion fades.
+
+This is deliberately independent of `Properties.maxZoom`, which remains `1.3 * generated
+KSP radius` and controls Tracking Station/Map View zoom limits. To tune the visual behavior,
+adjust the Duna baseline constants in `transitions.py` after testing in KSP; keep PQS fades
+and its deactivation altitude aligned with the scaled-space interval.
+Kopernicus 1.12.0-257's [Properties loader](https://github.com/Kopernicus/Kopernicus/blob/release-257/src/Kopernicus/Configuration/PropertiesLoader.cs)
+documents `maxZoom` as the Tracking Station/Map View zoom limit, and its
+[runtime camera code](https://github.com/Kopernicus/Kopernicus/blob/release-257/src/Kopernicus/RuntimeUtility/RuntimeUtility.cs)
+applies that value to the planetarium camera's minimum distance.
+
+The Duna numbers above come from the public Kittopia stock dump; it is a reference dump,
+not the resolved ModuleManager cache from a particular installed game. Other installed
+patches may change those inherited values, so compare against the local `ModuleManager`
+cache if it differs.
+
 The initial exporter patches the stock `Sun` body and adds planets orbiting it. It does not
 remove or rearrange the stock planets, so use a clean test save and expect the stock system
 to remain present. A later milestone will support isolated custom primaries and full system

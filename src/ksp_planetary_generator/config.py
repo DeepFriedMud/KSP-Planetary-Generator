@@ -9,6 +9,7 @@ from .scale import (
     radius_real_to_ksp_m,
     time_real_to_ksp_s,
 )
+from .transitions import transition_distances_for_radius
 
 TRACKING_MAX_ZOOM_RADIUS_FACTOR = 1.3
 
@@ -34,6 +35,8 @@ def _number(value: float) -> str:
 
 
 def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
+    radius_ksp_m = radius_real_to_ksp_m(planet.radius_real_m)
+    transitions = transition_distances_for_radius(radius_ksp_m)
     return ConfigNode(
         "Body",
         values=[("name", planet.name), ("cacheFile", f"{system_name}/Cache/{planet.name}.bin")],
@@ -43,14 +46,8 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                 "Properties",
                 values=[
                     ("description", f"A procedurally generated world in {planet.name}."),
-                    ("radius", _number(radius_real_to_ksp_m(planet.radius_real_m))),
-                    (
-                        "maxZoom",
-                        _number(
-                            radius_real_to_ksp_m(planet.radius_real_m)
-                            * TRACKING_MAX_ZOOM_RADIUS_FACTOR
-                        ),
-                    ),
+                    ("radius", _number(radius_ksp_m)),
+                    ("maxZoom", _number(radius_ksp_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR)),
                     ("mass", _number(mass_real_to_ksp_kg(planet.mass_real_kg))),
                     (
                         "rotationPeriod",
@@ -59,6 +56,13 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                     ("tidallyLocked", "false"),
                     ("initialRotation", "0"),
                     ("isHomeWorld", "false"),
+                ],
+            ),
+            ConfigNode(
+                "ScaledVersion",
+                values=[
+                    ("fadeStart", _number(transitions.scaled_fade_start_ksp_m)),
+                    ("fadeEnd", _number(transitions.scaled_fade_end_ksp_m)),
                 ],
             ),
             ConfigNode(
@@ -75,6 +79,14 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                     ("meanAnomalyAtEpochD", _number(planet.mean_anomaly_deg)),
                     ("epoch", "0"),
                     ("color", "0.55, 0.68, 0.82, 1"),
+                ],
+            ),
+            ConfigNode(
+                "PQS",
+                values=[
+                    ("fadeStart", _number(transitions.pqs_fade_start_ksp_m)),
+                    ("fadeEnd", _number(transitions.pqs_fade_end_ksp_m)),
+                    ("deactivateAltitude", _number(transitions.pqs_deactivate_altitude_ksp_m)),
                 ],
             ),
         ],
