@@ -22,6 +22,8 @@ python -m ksp_planetary_generator.cli --seed 42 --planets 5 --output ./Generated
 The output contains `GameData/<name>/<name>.cfg`, a generation manifest, and install notes.
 Copy the generated `GameData/<name>` folder into the KSP installation's `GameData` directory.
 Generated planets use `Duna` as a Kopernicus template for basic planetary visuals and terrain.
+Their Kopernicus `maxZoom` is set from their generated radius so Tracking Station and Map View
+zoom limits scale with body size rather than relying on template defaults.
 
 The initial exporter patches the stock `Sun` body and adds planets orbiting it. It does not
 remove or rearrange the stock planets, so use a clean test save and expect the stock system
@@ -35,7 +37,10 @@ masses; radius uses `M^0.8` below one solar mass and `M^0.57` above it. Luminosi
 `0.23*M^2.3` below 0.43 solar masses and `M^4` otherwise. Planets receive sampled radii,
 surface gravities, low eccentricities, and separated orbits. These are broad generation
 priors, not precision stellar evolution or planet-formation models. Each run exports its
-seed and assumptions to `generation.json`.
+seed, assumptions, derived surface gravity and bulk density, Keplerian orbital period,
+and blackbody equilibrium temperature estimate to `generation.json`. The temperature
+estimate assumes Bond albedo 0.3 and uniform heat redistribution; it is not a climate or
+habitability prediction.
 
 The project is intentionally staged: atmosphere, terrain, biome, texture, moon, and
 Parallax Continued generation are not implemented yet.

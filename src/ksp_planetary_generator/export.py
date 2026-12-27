@@ -3,8 +3,14 @@
 import json
 from pathlib import Path
 
-from .config import render_kopernicus_config
+from .config import TRACKING_MAX_ZOOM_RADIUS_FACTOR, render_kopernicus_config
 from .models import StellarSystem
+from .physics import (
+    SECONDS_PER_DAY,
+    bulk_density_kg_m3,
+    equilibrium_temperature_k,
+    orbital_period_s,
+)
 
 
 def export_mod(system: StellarSystem, output_dir: Path) -> Path:
@@ -30,8 +36,17 @@ def export_mod(system: StellarSystem, output_dir: Path) -> Path:
                 "name": planet.name,
                 "mass_kg": planet.mass_kg,
                 "radius_m": planet.radius_m,
+                "surface_gravity_m_s2": planet.surface_gravity_m_s2,
+                "bulk_density_kg_m3": bulk_density_kg_m3(planet.mass_kg, planet.radius_m),
                 "semi_major_axis_m": planet.semi_major_axis_m,
                 "eccentricity": planet.eccentricity,
+                "orbital_period_days": orbital_period_s(
+                    planet.semi_major_axis_m, system.star.mass_kg, planet.mass_kg
+                )
+                / SECONDS_PER_DAY,
+                "equilibrium_temperature_k": equilibrium_temperature_k(
+                    system.star.luminosity_solar, planet.semi_major_axis_m
+                ),
             }
             for planet in system.planets
         ],
@@ -41,6 +56,11 @@ def export_mod(system: StellarSystem, output_dir: Path) -> Path:
             "stellar_luminosity_relation": "0.23*M^2.3 below 0.43 solar masses, otherwise M^4",
             "planet_surface_gravity": "sampled in Earth-gravity units",
             "orbital_spacing": "adjacent semi-major axes separated by a random factor of 1.55–2.0",
+            "orbital_period": "two-body Keplerian period",
+            "equilibrium_temperature": "blackbody estimate; Bond albedo 0.3 and full heat redistribution",
+            "tracking_station_zoom": (
+                f"maxZoom set to {TRACKING_MAX_ZOOM_RADIUS_FACTOR} times body radius in meters"
+            ),
         },
     }
     (mod_dir / "generation.json").write_text(

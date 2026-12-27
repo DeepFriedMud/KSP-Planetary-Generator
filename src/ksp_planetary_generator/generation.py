@@ -7,12 +7,12 @@ import numpy as np
 from scipy.constants import G
 
 from .models import Planet, Star, StellarSystem
+from .physics import ASTRONOMICAL_UNIT_M
 
 SOLAR_MASS_KG = 1.98847e30
 SOLAR_RADIUS_M = 6.957e8
 EARTH_RADIUS_M = 6.371e6
 EARTH_GRAVITY_M_S2 = 9.80665
-ASTRONOMICAL_UNIT_M = 149_597_870_700.0
 SECONDS_PER_DAY = 86_400.0
 
 

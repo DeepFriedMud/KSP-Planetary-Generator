@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 from .models import Planet, StellarSystem
 
+TRACKING_MAX_ZOOM_RADIUS_FACTOR = 1.3
+
 
 @dataclass
 class ConfigNode:
@@ -36,6 +38,10 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                 values=[
                     ("description", f"A procedurally generated world in {planet.name}."),
                     ("radius", _number(planet.radius_m)),
+                    (
+                        "maxZoom",
+                        _number(planet.radius_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR),
+                    ),
                     ("mass", _number(planet.mass_kg)),
                     ("rotationPeriod", _number(planet.rotation_period_s)),
                     ("tidallyLocked", "false"),
