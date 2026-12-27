@@ -13,8 +13,8 @@ def test_planets_have_non_crossing_orbits():
     system = generate_system(5, planet_count=8)
     system.validate()
     for inner, outer in zip(system.planets, system.planets[1:]):
-        assert inner.semi_major_axis_m * (1 + inner.eccentricity) < (
-            outer.semi_major_axis_m * (1 - outer.eccentricity)
+        assert inner.semi_major_axis_real_m * (1 + inner.eccentricity) < (
+            outer.semi_major_axis_real_m * (1 - outer.eccentricity)
         )
 
 
@@ -22,7 +22,7 @@ def test_validation_rejects_crossing_orbits():
     system = generate_system(8, planet_count=2)
     crossing_planet = replace(
         system.planets[1],
-        semi_major_axis_m=system.planets[0].semi_major_axis_m,
+        semi_major_axis_real_m=system.planets[0].semi_major_axis_real_m,
     )
     invalid_system = replace(system, planets=(system.planets[0], crossing_planet))
 

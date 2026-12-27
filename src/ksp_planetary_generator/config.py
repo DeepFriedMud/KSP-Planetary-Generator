@@ -3,6 +3,12 @@
 from dataclasses import dataclass, field
 
 from .models import Planet, StellarSystem
+from .scale import (
+    mass_real_to_ksp_kg,
+    orbital_distance_real_to_ksp_m,
+    radius_real_to_ksp_m,
+    time_real_to_ksp_s,
+)
 
 TRACKING_MAX_ZOOM_RADIUS_FACTOR = 1.3
 
@@ -37,13 +43,19 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                 "Properties",
                 values=[
                     ("description", f"A procedurally generated world in {planet.name}."),
-                    ("radius", _number(planet.radius_m)),
+                    ("radius", _number(radius_real_to_ksp_m(planet.radius_real_m))),
                     (
                         "maxZoom",
-                        _number(planet.radius_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR),
+                        _number(
+                            radius_real_to_ksp_m(planet.radius_real_m)
+                            * TRACKING_MAX_ZOOM_RADIUS_FACTOR
+                        ),
                     ),
-                    ("mass", _number(planet.mass_kg)),
-                    ("rotationPeriod", _number(planet.rotation_period_s)),
+                    ("mass", _number(mass_real_to_ksp_kg(planet.mass_real_kg))),
+                    (
+                        "rotationPeriod",
+                        _number(time_real_to_ksp_s(planet.rotation_period_real_s)),
+                    ),
                     ("tidallyLocked", "false"),
                     ("initialRotation", "0"),
                     ("isHomeWorld", "false"),
@@ -53,7 +65,10 @@ def _planet_node(planet: Planet, system_name: str) -> ConfigNode:
                 "Orbit",
                 values=[
                     ("referenceBody", "Sun"),
-                    ("semiMajorAxis", _number(planet.semi_major_axis_m)),
+                    (
+                        "semiMajorAxis",
+                        _number(orbital_distance_real_to_ksp_m(planet.semi_major_axis_real_m)),
+                    ),
                     ("eccentricity", _number(planet.eccentricity)),
                     ("inclination", _number(planet.inclination_deg)),
                     ("argumentOfPeriapsis", _number(planet.argument_of_periapsis_deg)),
@@ -78,9 +93,12 @@ def render_kopernicus_config(system: StellarSystem) -> str:
                     ConfigNode(
                         "@Properties",
                         values=[
-                            ("radius", _number(system.star.radius_m)),
-                            ("mass", _number(system.star.mass_kg)),
-                            ("rotationPeriod", _number(system.star.rotation_period_s)),
+                            ("radius", _number(radius_real_to_ksp_m(system.star.radius_real_m))),
+                            ("mass", _number(mass_real_to_ksp_kg(system.star.mass_real_kg))),
+                            (
+                                "rotationPeriod",
+                                _number(time_real_to_ksp_s(system.star.rotation_period_real_s)),
+                            ),
                         ],
                     ),
                     ConfigNode(

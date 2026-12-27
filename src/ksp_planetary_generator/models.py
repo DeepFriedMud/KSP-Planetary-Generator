@@ -5,31 +5,37 @@ from dataclasses import dataclass
 
 from scipy.constants import G
 
+from .scale import surface_gravity_ksp_m_s2
+
 
 @dataclass(frozen=True)
 class Star:
     name: str
-    mass_kg: float
-    radius_m: float
+    mass_real_kg: float
+    radius_real_m: float
     luminosity_solar: float
-    rotation_period_s: float
+    rotation_period_real_s: float
 
 
 @dataclass(frozen=True)
 class Planet:
     name: str
-    mass_kg: float
-    radius_m: float
-    semi_major_axis_m: float
+    mass_real_kg: float
+    radius_real_m: float
+    semi_major_axis_real_m: float
     eccentricity: float
     inclination_deg: float
     argument_of_periapsis_deg: float
     mean_anomaly_deg: float
-    rotation_period_s: float
+    rotation_period_real_s: float
 
     @property
-    def surface_gravity_m_s2(self) -> float:
-        return G * self.mass_kg / self.radius_m**2
+    def surface_gravity_real_m_s2(self) -> float:
+        return G * self.mass_real_kg / self.radius_real_m**2
+
+    @property
+    def surface_gravity_ksp_m_s2(self) -> float:
+        return surface_gravity_ksp_m_s2(self.mass_real_kg, self.radius_real_m)
 
 
 @dataclass(frozen=True)
@@ -46,10 +52,10 @@ class StellarSystem:
         if not all(
             math.isfinite(value) and value > 0
             for value in (
-                self.star.mass_kg,
-                self.star.radius_m,
+                self.star.mass_real_kg,
+                self.star.radius_real_m,
                 self.star.luminosity_solar,
-                self.star.rotation_period_s,
+                self.star.rotation_period_real_s,
             )
         ):
             raise ValueError("Star properties must be finite and positive.")
@@ -63,10 +69,10 @@ class StellarSystem:
             if not all(
                 math.isfinite(value) and value > 0
                 for value in (
-                    planet.mass_kg,
-                    planet.radius_m,
-                    planet.semi_major_axis_m,
-                    planet.rotation_period_s,
+                    planet.mass_real_kg,
+                    planet.radius_real_m,
+                    planet.semi_major_axis_real_m,
+                    planet.rotation_period_real_s,
                 )
             ):
                 raise ValueError(f"Positive finite physical values required for {planet.name}.")
@@ -83,8 +89,8 @@ class StellarSystem:
                 )
             ):
                 raise ValueError(f"Orbital angles must be finite for {planet.name}.")
-            periapsis = planet.semi_major_axis_m * (1 - planet.eccentricity)
-            apoapsis = planet.semi_major_axis_m * (1 + planet.eccentricity)
+            periapsis = planet.semi_major_axis_real_m * (1 - planet.eccentricity)
+            apoapsis = planet.semi_major_axis_real_m * (1 + planet.eccentricity)
             if periapsis <= previous_outer_edge:
                 raise ValueError(f"Adjacent generated orbits cross at {planet.name}.")
             previous_outer_edge = apoapsis

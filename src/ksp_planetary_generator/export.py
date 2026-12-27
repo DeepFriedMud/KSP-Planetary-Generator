@@ -1,6 +1,7 @@
 """Write a KSP GameData mod folder and a reproducibility manifest."""
 
 import json
+import math
 from pathlib import Path
 
 from .config import TRACKING_MAX_ZOOM_RADIUS_FACTOR, render_kopernicus_config
@@ -10,6 +11,22 @@ from .physics import (
     bulk_density_kg_m3,
     equilibrium_temperature_k,
     orbital_period_s,
+    orbital_velocity_m_s,
+)
+from .scale import (
+    LENGTH_TO_KSP,
+    MASS_TO_KSP,
+    ORBITAL_DISTANCE_TO_KSP,
+    TIME_TO_KSP,
+    VOLUME_TO_KSP,
+    density_ksp_kg_m3,
+    mass_real_to_ksp_kg,
+    orbital_distance_real_to_ksp_m,
+    orbital_period_ksp_s,
+    orbital_velocity_ksp_m_s,
+    radius_real_to_ksp_m,
+    surface_gravity_ksp_m_s2,
+    volume_ksp_m3,
 )
 
 
@@ -27,26 +44,79 @@ def export_mod(system: StellarSystem, output_dir: Path) -> Path:
         "system": system.name,
         "star": {
             "name": system.star.name,
-            "mass_kg": system.star.mass_kg,
-            "radius_m": system.star.radius_m,
+            "real": {
+                "mass_kg": system.star.mass_real_kg,
+                "radius_m": system.star.radius_real_m,
+                "rotation_period_s": system.star.rotation_period_real_s,
+            },
+            "ksp": {
+                "mass_kg": mass_real_to_ksp_kg(system.star.mass_real_kg),
+                "radius_m": radius_real_to_ksp_m(system.star.radius_real_m),
+                "rotation_period_s": system.star.rotation_period_real_s,
+            },
             "luminosity_solar": system.star.luminosity_solar,
         },
         "planets": [
             {
                 "name": planet.name,
-                "mass_kg": planet.mass_kg,
-                "radius_m": planet.radius_m,
-                "surface_gravity_m_s2": planet.surface_gravity_m_s2,
-                "bulk_density_kg_m3": bulk_density_kg_m3(planet.mass_kg, planet.radius_m),
-                "semi_major_axis_m": planet.semi_major_axis_m,
                 "eccentricity": planet.eccentricity,
-                "orbital_period_days": orbital_period_s(
-                    planet.semi_major_axis_m, system.star.mass_kg, planet.mass_kg
-                )
-                / SECONDS_PER_DAY,
-                "equilibrium_temperature_k": equilibrium_temperature_k(
-                    system.star.luminosity_solar, planet.semi_major_axis_m
-                ),
+                "real": {
+                    "mass_kg": planet.mass_real_kg,
+                    "radius_m": planet.radius_real_m,
+                    "volume_m3": (4 / 3) * math.pi * planet.radius_real_m**3,
+                    "density_kg_m3": bulk_density_kg_m3(planet.mass_real_kg, planet.radius_real_m),
+                    "surface_gravity_m_s2": planet.surface_gravity_real_m_s2,
+                    "semi_major_axis_m": planet.semi_major_axis_real_m,
+                    "rotation_period_s": planet.rotation_period_real_s,
+                    "orbital_period_s": orbital_period_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    ),
+                    "orbital_period_days": orbital_period_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    )
+                    / SECONDS_PER_DAY,
+                    "orbital_velocity_m_s": orbital_velocity_m_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    ),
+                    "equilibrium_temperature_k": equilibrium_temperature_k(
+                        system.star.luminosity_solar, planet.semi_major_axis_real_m
+                    ),
+                },
+                "ksp": {
+                    "mass_kg": mass_real_to_ksp_kg(planet.mass_real_kg),
+                    "radius_m": radius_real_to_ksp_m(planet.radius_real_m),
+                    "volume_m3": volume_ksp_m3(planet.radius_real_m),
+                    "density_kg_m3": density_ksp_kg_m3(planet.mass_real_kg, planet.radius_real_m),
+                    "surface_gravity_m_s2": surface_gravity_ksp_m_s2(
+                        planet.mass_real_kg, planet.radius_real_m
+                    ),
+                    "semi_major_axis_m": orbital_distance_real_to_ksp_m(
+                        planet.semi_major_axis_real_m
+                    ),
+                    "rotation_period_s": planet.rotation_period_real_s,
+                    "orbital_period_s": orbital_period_ksp_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    ),
+                    "orbital_period_days": orbital_period_ksp_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    )
+                    / SECONDS_PER_DAY,
+                    "orbital_velocity_m_s": orbital_velocity_ksp_m_s(
+                        planet.semi_major_axis_real_m,
+                        system.star.mass_real_kg,
+                        planet.mass_real_kg,
+                    ),
+                },
             }
             for planet in system.planets
         ],
@@ -61,6 +131,17 @@ def export_mod(system: StellarSystem, output_dir: Path) -> Path:
             "tracking_station_zoom": (
                 f"maxZoom set to {TRACKING_MAX_ZOOM_RADIUS_FACTOR} times body radius in meters"
             ),
+            "scale_conversion": {
+                "length_to_ksp": LENGTH_TO_KSP,
+                "orbital_distance_to_ksp": ORBITAL_DISTANCE_TO_KSP,
+                "mass_to_ksp": MASS_TO_KSP,
+                "volume_to_ksp": VOLUME_TO_KSP,
+                "time_to_ksp": TIME_TO_KSP,
+                "density": "recalculated from converted mass and volume (10x real density)",
+                "surface_gravity": "recalculated from converted mass and radius",
+                "orbital_velocity": "circular velocity recalculated from converted mass and distance",
+                "orbital_period": "Keplerian period recalculated from converted mass and distance",
+            },
         },
     }
     (mod_dir / "generation.json").write_text(

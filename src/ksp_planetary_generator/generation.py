@@ -35,10 +35,10 @@ def generate_system(
     luminosity_solar = 0.23 * star_mass_solar**2.3 if star_mass_solar < 0.43 else star_mass_solar**4
     star = Star(
         name="Sun",
-        mass_kg=star_mass_solar * SOLAR_MASS_KG,
-        radius_m=star_radius_solar * SOLAR_RADIUS_M,
+        mass_real_kg=star_mass_solar * SOLAR_MASS_KG,
+        radius_real_m=star_radius_solar * SOLAR_RADIUS_M,
         luminosity_solar=luminosity_solar,
-        rotation_period_s=float(rng.uniform(1, 30) * SECONDS_PER_DAY),
+        rotation_period_real_s=float(rng.uniform(1, 30) * SECONDS_PER_DAY),
     )
 
     planets = []
@@ -53,14 +53,14 @@ def generate_system(
         planets.append(
             Planet(
                 name=f"{system_name}Planet{index + 1:02d}",
-                mass_kg=mass_kg,
-                radius_m=radius_m,
-                semi_major_axis_m=semi_major_axis_au * ASTRONOMICAL_UNIT_M,
+                mass_real_kg=mass_kg,
+                radius_real_m=radius_m,
+                semi_major_axis_real_m=semi_major_axis_au * ASTRONOMICAL_UNIT_M,
                 eccentricity=float(rng.uniform(0.0, 0.08)),
                 inclination_deg=float(rng.uniform(0.0, 5.0)),
                 argument_of_periapsis_deg=float(rng.uniform(0.0, 360.0)),
                 mean_anomaly_deg=float(rng.uniform(0.0, 360.0)),
-                rotation_period_s=float(rng.uniform(0.25, 5.0) * SECONDS_PER_DAY),
+                rotation_period_real_s=float(rng.uniform(0.25, 5.0) * SECONDS_PER_DAY),
             )
         )
 

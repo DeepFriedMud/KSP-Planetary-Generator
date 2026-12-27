@@ -21,6 +21,18 @@ def orbital_period_s(
     return 2 * math.pi * math.sqrt(semi_major_axis_m**3 / (G * (primary_mass_kg + body_mass_kg)))
 
 
+def orbital_velocity_m_s(
+    semi_major_axis_m: float, primary_mass_kg: float, body_mass_kg: float
+) -> float:
+    """Return circular speed at the semimajor axis in real-world SI units."""
+    if not all(
+        math.isfinite(value) and value > 0
+        for value in (semi_major_axis_m, primary_mass_kg, body_mass_kg)
+    ):
+        raise ValueError("Orbital distance and masses must be positive.")
+    return math.sqrt(G * (primary_mass_kg + body_mass_kg) / semi_major_axis_m)
+
+
 def bulk_density_kg_m3(mass_kg: float, radius_m: float) -> float:
     """Return mean density for a spherical body in kg/m^3."""
     if not all(math.isfinite(value) and value > 0 for value in (mass_kg, radius_m)):
