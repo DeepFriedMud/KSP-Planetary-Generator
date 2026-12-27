@@ -10,6 +10,7 @@ from .physics import (
     SECONDS_PER_DAY,
     bulk_density_kg_m3,
     equilibrium_temperature_k,
+    hill_sphere_radius_m,
     orbital_period_s,
     orbital_velocity_m_s,
 )
@@ -60,6 +61,43 @@ def export_mod(system: StellarSystem, output_dir: Path) -> Path:
             {
                 "name": planet.name,
                 "eccentricity": planet.eccentricity,
+                "hill_sphere_real_m": hill_sphere_radius_m(
+                    planet.semi_major_axis_real_m,
+                    planet.eccentricity,
+                    planet.mass_real_kg,
+                    system.star.mass_real_kg,
+                ),
+                "hill_sphere_ksp_m": orbital_distance_real_to_ksp_m(
+                    hill_sphere_radius_m(
+                        planet.semi_major_axis_real_m,
+                        planet.eccentricity,
+                        planet.mass_real_kg,
+                        system.star.mass_real_kg,
+                    )
+                ),
+                "moons": [
+                    {
+                        "name": moon.name,
+                        "real": {
+                            "mass_kg": moon.mass_real_kg,
+                            "radius_m": moon.radius_real_m,
+                            "semi_major_axis_m": moon.semi_major_axis_real_m,
+                            "eccentricity": moon.eccentricity,
+                            "rotation_period_s": moon.rotation_period_real_s,
+                        },
+                        "ksp": {
+                            "mass_kg": mass_real_to_ksp_kg(moon.mass_real_kg),
+                            "radius_m": radius_real_to_ksp_m(moon.radius_real_m),
+                            "semi_major_axis_m": orbital_distance_real_to_ksp_m(
+                                moon.semi_major_axis_real_m
+                            ),
+                            "eccentricity": moon.eccentricity,
+                            "rotation_period_s": moon.rotation_period_real_s,
+                        },
+                        "tidally_locked": moon.tidally_locked,
+                    }
+                    for moon in planet.moons
+                ],
                 "real": {
                     "mass_kg": planet.mass_real_kg,
                     "radius_m": planet.radius_real_m,

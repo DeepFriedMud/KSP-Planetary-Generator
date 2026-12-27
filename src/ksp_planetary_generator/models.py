@@ -1,10 +1,11 @@
 """Domain models and physical consistency checks."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from scipy.constants import G
 
+from .physics import bulk_density_kg_m3, fluid_roche_limit_m, hill_sphere_radius_m
 from .scale import surface_gravity_ksp_m_s2
 
 
@@ -28,6 +29,7 @@ class Planet:
     argument_of_periapsis_deg: float
     mean_anomaly_deg: float
     rotation_period_real_s: float
+    moons: tuple["Moon", ...] = field(default_factory=tuple)
 
     @property
     def surface_gravity_real_m_s2(self) -> float:
@@ -36,6 +38,20 @@ class Planet:
     @property
     def surface_gravity_ksp_m_s2(self) -> float:
         return surface_gravity_ksp_m_s2(self.mass_real_kg, self.radius_real_m)
+
+
+@dataclass(frozen=True)
+class Moon:
+    name: str
+    mass_real_kg: float
+    radius_real_m: float
+    semi_major_axis_real_m: float
+    eccentricity: float
+    inclination_deg: float
+    argument_of_periapsis_deg: float
+    mean_anomaly_deg: float
+    rotation_period_real_s: float
+    tidally_locked: bool
 
 
 @dataclass(frozen=True)
@@ -95,5 +111,54 @@ class StellarSystem:
                 raise ValueError(f"Adjacent generated orbits cross at {planet.name}.")
             previous_outer_edge = apoapsis
 
-        if len(names) != len(self.planets) + 1:
+            hill_radius = hill_sphere_radius_m(
+                planet.semi_major_axis_real_m,
+                planet.eccentricity,
+                planet.mass_real_kg,
+                self.star.mass_real_kg,
+            )
+            planet_density = bulk_density_kg_m3(
+                planet.mass_real_kg,
+                planet.radius_real_m,
+            )
+            previous_moon_outer_edge = planet.radius_real_m
+            for moon in planet.moons:
+                if moon.name in names:
+                    raise ValueError(f"Celestial body name is not unique: {moon.name}")
+                names.add(moon.name)
+                if not all(
+                    math.isfinite(value) and value > 0
+                    for value in (
+                        moon.mass_real_kg,
+                        moon.radius_real_m,
+                        moon.semi_major_axis_real_m,
+                        moon.rotation_period_real_s,
+                    )
+                ):
+                    raise ValueError(f"Positive finite physical values required for {moon.name}.")
+                if not 0 <= moon.eccentricity < 1:
+                    raise ValueError(f"Invalid eccentricity for {moon.name}.")
+                moon_density = bulk_density_kg_m3(
+                    moon.mass_real_kg,
+                    moon.radius_real_m,
+                )
+                roche_limit = fluid_roche_limit_m(
+                    planet.radius_real_m,
+                    planet_density,
+                    moon_density,
+                )
+                moon_periapsis = moon.semi_major_axis_real_m * (1 - moon.eccentricity)
+                moon_apoapsis = moon.semi_major_axis_real_m * (1 + moon.eccentricity)
+                if moon_periapsis <= max(planet.radius_real_m * 1.02, roche_limit * 1.05):
+                    raise ValueError(f"{moon.name} is inside the surface or Roche limit.")
+                if moon_periapsis <= previous_moon_outer_edge:
+                    raise ValueError(f"Adjacent moon orbits cross at {moon.name}.")
+                if moon_apoapsis >= hill_radius * 0.5:
+                    raise ValueError(
+                        f"{moon.name} extends outside the planet's stable Hill region."
+                    )
+                previous_moon_outer_edge = moon_apoapsis
+
+        moon_count = sum(len(planet.moons) for planet in self.planets)
+        if len(names) != len(self.planets) + moon_count + 1:
             raise ValueError("Celestial body names must be unique.")

@@ -39,3 +39,19 @@ def test_planet_count_out_of_range_is_rejected(count):
 def test_invalid_system_name_is_rejected():
     with pytest.raises(ValueError, match="system_name"):
         generate_system(1, system_name="new-system")
+
+
+def test_moons_are_reproducible_and_within_parent_constraints():
+    system = generate_system(1234, planet_count=3, moon_count_per_planet=4)
+    assert system == generate_system(1234, planet_count=3, moon_count_per_planet=4)
+
+    for planet in system.planets:
+        for moon in planet.moons:
+            assert moon.semi_major_axis_real_m > planet.radius_real_m
+            assert moon.semi_major_axis_real_m < planet.semi_major_axis_real_m
+
+
+@pytest.mark.parametrize("count", [-1, 5])
+def test_moon_count_out_of_range_is_rejected(count):
+    with pytest.raises(ValueError, match="moon_count_per_planet"):
+        generate_system(1, moon_count_per_planet=count)

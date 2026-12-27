@@ -96,8 +96,22 @@ orbital velocity, and blackbody equilibrium temperature estimate to `generation.
 The temperature estimate assumes Bond albedo 0.3 and uniform heat redistribution; it is not
 a climate or habitability prediction.
 
-The project is intentionally staged: atmosphere, terrain, biome, texture, moon, and
-Parallax Continued generation are not implemented yet.
+### Generated moons
+
+Use `--max-moons` to set the maximum random moon count per planet (0–4). The seeded
+generator produces 0–`max-moons` moons for each planet. Moon radii, densities, and masses
+are sampled in real SI units. Each moon orbit is placed outside a fluid Roche estimate and
+2.5 planet radii, then constrained to less than 45% of the planet's Hill sphere. Adjacent
+moon orbits are separated and moon eccentricities are kept low. Generated moons use the Mun
+template, KSP-scale properties and orbits, separate radius-scaled visual transitions, and
+tidally locked rotation periods equal to their generated orbital periods.
+
+The manifest records each moon's `real` and `ksp` values and the parent planet's real and
+KSP Hill sphere radius. Hill sphere and Roche calculations are generation constraints, not
+guarantees of long-term n-body stability.
+
+The project is intentionally staged: atmosphere, terrain, biome, texture, and Parallax
+Continued generation are not implemented yet.
 
 ## Development
 

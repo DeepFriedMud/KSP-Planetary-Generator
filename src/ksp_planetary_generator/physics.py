@@ -33,6 +33,41 @@ def orbital_velocity_m_s(
     return math.sqrt(G * (primary_mass_kg + body_mass_kg) / semi_major_axis_m)
 
 
+def hill_sphere_radius_m(
+    planet_semi_major_axis_m: float,
+    planet_eccentricity: float,
+    planet_mass_kg: float,
+    star_mass_kg: float,
+) -> float:
+    """Approximate the planet's instantaneous Hill radius."""
+    if not all(
+        math.isfinite(value) and value > 0
+        for value in (planet_semi_major_axis_m, planet_mass_kg, star_mass_kg)
+    ):
+        raise ValueError("Orbital distance and masses must be positive.")
+    if not math.isfinite(planet_eccentricity) or not 0 <= planet_eccentricity < 1:
+        raise ValueError("Planet eccentricity must be in the range [0, 1).")
+    return (
+        planet_semi_major_axis_m
+        * (1 - planet_eccentricity)
+        * (planet_mass_kg / (3 * star_mass_kg)) ** (1 / 3)
+    )
+
+
+def fluid_roche_limit_m(
+    primary_radius_m: float,
+    primary_density_kg_m3: float,
+    satellite_density_kg_m3: float,
+) -> float:
+    """Approximate a fluid-satellite Roche limit."""
+    if not all(
+        math.isfinite(value) and value > 0
+        for value in (primary_radius_m, primary_density_kg_m3, satellite_density_kg_m3)
+    ):
+        raise ValueError("Radii and densities must be positive.")
+    return primary_radius_m * (2 * primary_density_kg_m3 / satellite_density_kg_m3) ** (1 / 3)
+
+
 def bulk_density_kg_m3(mass_kg: float, radius_m: float) -> float:
     """Return mean density for a spherical body in kg/m^3."""
     if not all(math.isfinite(value) and value > 0 for value in (mass_kg, radius_m)):

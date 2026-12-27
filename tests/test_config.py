@@ -40,6 +40,15 @@ def test_config_has_star_patch_and_planet_orbits():
         )
         assert f"maxZoom = {radius_ksp_m * TRACKING_MAX_ZOOM_RADIUS_FACTOR:.12g}" in config
         assert "referenceBody = Sun" in config
+        for moon in planet.moons:
+            assert f"name = {moon.name}" in config
+            assert f"referenceBody = {planet.name}" in config
+            assert "Template\n        {\n            name = Mun" in config
+            assert f"mass = {mass_real_to_ksp_kg(moon.mass_real_kg):.12g}" in config
+            assert (
+                f"semiMajorAxis = {orbital_distance_real_to_ksp_m(moon.semi_major_axis_real_m):.12g}"
+                in config
+            )
 
 
 @pytest.mark.parametrize(
@@ -60,6 +69,7 @@ def test_generated_planet_explicitly_configures_radius_scaled_transitions(
     planet = replace(
         system.planets[0],
         radius_real_m=radius_ksp_m / LENGTH_TO_KSP,
+        moons=(),
     )
     system = replace(system, planets=(planet,))
     config = render_kopernicus_config(system)
@@ -101,3 +111,4 @@ def test_export_writes_installable_folder_and_seed_manifest(tmp_path: Path):
     assert exported["ksp"]["surface_gravity_m_s2"] == pytest.approx(
         exported["real"]["surface_gravity_m_s2"]
     )
+    assert "moons" in exported
